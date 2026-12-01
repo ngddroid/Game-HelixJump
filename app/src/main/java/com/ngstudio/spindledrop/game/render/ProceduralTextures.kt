@@ -58,6 +58,43 @@ object ProceduralTextures {
 
     private fun paint() = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.FILL }
 
+    /** Grid dimensions of [multiplierAtlas]; cell index = value - [MULT_ATLAS_MIN]. */
+    const val MULT_ATLAS_COLS = 6
+    const val MULT_ATLAS_ROWS = 6
+    const val MULT_ATLAS_MIN = 2
+
+    /**
+     * Grid atlas of the multiplier labels "2x".."37x" (row-major, [MULT_ATLAS_COLS] per row), drawn
+     * white with a dark outline on a transparent background in [typeface] (the game's rounded font).
+     */
+    fun multiplierAtlas(typeface: android.graphics.Typeface?): Bitmap {
+        val cols = MULT_ATLAS_COLS
+        val rows = MULT_ATLAS_ROWS
+        val cw = 224
+        val ch = 160
+        val bmp = Bitmap.createBitmap(cw * cols, ch * rows, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        val tf = typeface ?: android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.typeface = tf; textAlign = Paint.Align.CENTER; textSize = ch * 0.66f
+            style = Paint.Style.STROKE; strokeWidth = ch * 0.10f; strokeJoin = Paint.Join.ROUND; color = Color.parseColor("#3A1D6E")
+        }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.typeface = tf; textAlign = Paint.Align.CENTER; textSize = ch * 0.66f
+            style = Paint.Style.FILL; color = Color.WHITE
+        }
+        for (i in 0 until cols * rows) {
+            val value = MULT_ATLAS_MIN + i
+            val col = i % cols
+            val row = i / cols
+            val cx = col * cw + cw / 2f
+            val baseline = row * ch + ch / 2f - (fill.descent() + fill.ascent()) / 2f
+            cv.drawText("${value}x", cx, baseline, outline)
+            cv.drawText("${value}x", cx, baseline, fill)
+        }
+        return bmp
+    }
+
     fun particleAtlas(): Bitmap {
         val size = 512
         val cell = size / 4f

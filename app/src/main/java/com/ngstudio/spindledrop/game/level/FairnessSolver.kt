@@ -49,7 +49,7 @@ class FairnessSolver(
      * ring cannot be passed fairly. For VAULT/FINISH rings, returns [entries] unchanged (always passable).
      */
     fun pass(ring: RingSpec, entries: List<Entry>): List<Entry> {
-        if (ring.kind == RingKind.VAULT || ring.kind == RingKind.FINISH) return entries
+        if (ring.kind == RingKind.VAULT || ring.kind == RingKind.FINISH || ring.kind == RingKind.CHECKER) return entries
         val out = HashMap<Long, LongArray>() // key -> [lo, hi, tBits]
         val staticMasks = if (ring.isDynamic) null else masks(ring, 0f)
         val dynCache = HashMap<Int, LongArray>()
@@ -137,7 +137,7 @@ class FairnessSolver(
         for (i in 0 until 720) {
             val c = ring.contactAt((i % 360) + 0.5f, t)
             gapPre[i + 1] = gapPre[i] + if (c == Contact.GAP) 1 else 0
-            safePre[i + 1] = safePre[i] + if (c == Contact.SAFE || c == Contact.CRUMBLE) 1 else 0
+            safePre[i + 1] = safePre[i] + if (c == Contact.SAFE || c == Contact.CRUMBLE || c == Contact.MULTIPLIER) 1 else 0
             boostPre[i + 1] = boostPre[i] + if (c == Contact.BOOST) 1 else 0
         }
         val res = LongArray(6)

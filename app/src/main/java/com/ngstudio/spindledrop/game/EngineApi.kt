@@ -57,6 +57,8 @@ data class HudState(
     val magnet: Float = 0f,
     val slow: Float = 0f,
     val drill: Int = 0,
+    /** Live multiplier shown while the ball climbs the end-of-level column (0 = not in the zone). */
+    val multiplier: Int = 0,
     val depth: Int = 0,
     val worldName: String = "",
     val isBoss: Boolean = false,
@@ -85,6 +87,8 @@ sealed class UiEvent {
     data class Tooltip(val mechanic: Mechanic) : UiEvent()
     data class PowerUp(val type: PowerUpType) : UiEvent()
     data class Vault(val multiplier: Int, val coins: Int) : UiEvent()
+    /** Hit a multiplier-spiral tile: [multiplier]x, worth [points]. */
+    data class Multiplier(val multiplier: Int, val points: Int) : UiEvent()
     data class GateHit(val hpLeft: Int, val maxHp: Int) : UiEvent()
     data object IntroDone : UiEvent()
     data class Died(val result: RunResult) : UiEvent()

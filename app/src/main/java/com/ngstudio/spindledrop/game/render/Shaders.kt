@@ -120,9 +120,11 @@ uniform float uGloss;
 uniform float uState;
 uniform float uAlpha;
 uniform float uFlash;
+uniform float uGlyphCenter;  // ring-local degrees: centre of a multiplier platform (for its number)
 uniform sampler2D uDetailA;   // baked overlay colour (rgb) + amount (a)
 uniform sampler2D uDetailB;   // baked brightness*0.5 (r), emissive (g), phase (b), crack distance (a)
 uniform sampler2D uNoise;     // tileable value noise
+uniform sampler2D uMultTex;   // multiplier number labels "2x".."6x" (5 columns)
 out vec4 o;
 
 void main() {
@@ -294,6 +296,45 @@ void main() {
         emis += vec3(1.0, 0.85, 0.4) * (rim * 0.5 + rays * 0.08 * top);
         bloom = max(bloom, rim * 0.45);
         specK = 0.8; gloss = 60.0;
+    } else if (uType == 10) {
+        // ---- Climbing multiplier tile (2x..35x) with its number printed on top ----
+        int mv = int(uState + 0.5);
+        // Hue climbs with the multiplier: pink -> purple -> blue -> teal/green.
+        float h = clamp(float(mv - 2) / 33.0, 0.0, 1.0);
+        vec3 mc = h < 0.33 ? mix(vec3(1.0, 0.22, 0.60), vec3(0.70, 0.30, 0.96), h / 0.33) :
+                  h < 0.66 ? mix(vec3(0.70, 0.30, 0.96), vec3(0.26, 0.52, 0.98), (h - 0.33) / 0.33) :
+                             mix(vec3(0.26, 0.52, 0.98), vec3(0.20, 0.85, 0.70), (h - 0.66) / 0.34);
+        base = mix(mc * 0.60, mc * 1.14, top);
+        float edge = smoothstep(0.86, 1.0, vPolar.y) + smoothstep(0.14, 0.0, vPolar.y);
+        emis += mc * (0.26 + edge * 0.5);
+        bloom = max(bloom, 0.30 + edge * 0.4);
+        specK = 1.0; gloss = 70.0; rimK = 0.5;
+        // Sample the "Nx" number label (grid atlas, 6x6, cell = value-2) onto the top face.
+        if (top > 0.25) {
+            float da = mod(vPolar.x - uGlyphCenter + 180.0, 360.0) - 180.0;
+            float lu = da / 52.0 + 0.5;                  // across the arc
+            float lv = 0.5 - (vPolar.y - 0.5) / 0.74;    // radial -> vertical (outward = up)
+            if (lu > 0.02 && lu < 0.98 && lv > 0.0 && lv < 1.0) {
+                int idx = clamp(mv - 2, 0, 35);
+                float gx = float(idx - (idx / 6) * 6);
+                float gy = float(idx / 6);
+                vec2 uv = vec2((gx + lu) / 6.0, (gy + lv) / 6.0);
+                vec4 lab = texture(uMultTex, uv);
+                float ink = lab.a * smoothstep(0.25, 0.5, top);
+                base = mix(base, lab.rgb, ink);
+                emis += lab.rgb * ink * 0.35;
+                bloom = max(bloom, ink * 0.5);
+            }
+        }
+    } else if (uType == 11) {
+        // ---- Checkered "finish line" ring ----
+        float checks = mod(floor(vPolar.x / 18.0) + floor(vPolar.y * 3.0), 2.0);
+        vec3 ink = mix(vec3(0.05), vec3(0.97), checks);
+        base = mix(ink * 0.82, ink, top);
+        float rim = smoothstep(0.9, 1.0, vPolar.y);
+        emis += vec3(0.9) * rim * 0.22;
+        bloom = max(bloom, rim * 0.28);
+        specK = 0.6; gloss = 50.0;
     }
 
     vec3 col = lightIt(base, N, vWorld, gloss, specK, sh, ao, rimK) + emis;
@@ -562,6 +603,105 @@ void main() {
         float f = 1.0 - max(dot(N, V), 0.0);
         base = mix(uC1, hue(f * 0.8 + 0.5) * 0.4 + 0.65, f * 0.8);
         gloss = 100.0; specK = 1.3;
+    } else if (uSkin == 20) {       // apple (red body, stem + leaf)
+        float front = smoothstep(-0.1, 0.25, vObj.z);
+        base = uC1 * (0.86 + 0.26 * (n.y * 0.5 + 0.5));           // bottom darker, top lighter
+        base *= 0.92 + 0.08 * (0.5 + 0.5 * cos(lon * 2.0));        // soft vertical lobes
+        float dim = smoothstep(0.70, 0.97, n.y);                   // top dimple
+        base *= 1.0 - dim * 0.42;
+        float stem = smoothstep(0.055, 0.03, length(vObj.xz)) * smoothstep(0.80, 0.86, vObj.y);
+        base = mix(base, uC3, stem);                               // brown stem nub
+        vec2 lp = vObj.xy - vec2(0.24, 0.80);
+        lp = mat2(0.86, -0.5, 0.5, 0.86) * lp;                     // tilt the leaf
+        float leaf = smoothstep(0.17, 0.12, length(lp * vec2(1.0, 2.2))) * front * step(0.55, vObj.y);
+        base = mix(base, uC2, leaf);                               // green leaf
+        gloss = 55.0; specK = 1.0;
+    } else if (uSkin == 21) {       // blue fish (round ball: scales, eyes, fins)
+        float front = smoothstep(-0.05, 0.25, vObj.z);
+        float sx = lon / 6.2831 * 9.0;
+        float sy = n.y * 5.0;
+        sx += mod(floor(sy), 2.0) * 0.5;
+        vec2 fs = vec2(fract(sx) - 0.5, fract(sy) - 0.5);
+        float edge = smoothstep(0.30, 0.40, length(fs * vec2(1.0, 1.25)));
+        base = mix(uC1 * 1.1, uC1 * 0.8, edge);                    // scale pattern
+        base = mix(base, uC2, smoothstep(-0.1, -0.55, n.y) * 0.75); // lighter belly
+        base = mix(base, uC1 * 0.55, smoothstep(0.84, 0.95, n.y)); // dorsal fin ridge
+        base = mix(base, uC1 * 0.6, smoothstep(0.1, 0.4, -vObj.z) * smoothstep(0.35, 0.0, abs(n.y))); // tail
+        float eL = length((vObj.xy - vec2(-0.27, 0.22)) * vec2(1.0, 1.1));
+        float eR = length((vObj.xy - vec2(0.27, 0.22)) * vec2(1.0, 1.1));
+        float sclera = smoothstep(0.15, 0.12, min(eL, eR)) * front;
+        float pupil = smoothstep(0.075, 0.055, min(eL, eR)) * front;
+        base = mix(base, vec3(1.0), sclera);
+        base = mix(base, vec3(0.04), pupil);
+        float mouth = smoothstep(0.085, 0.055, length((vObj.xy - vec2(0.0, -0.16)) * vec2(1.0, 1.3))) * front;
+        base = mix(base, uC3, mouth);                              // small mouth
+        gloss = 80.0; specK = 1.1;
+    } else if (uSkin == 22) {       // laughing emoji (open smile + tongue)
+        float front = smoothstep(0.0, 0.3, vObj.z);
+        vec2 p = vObj.xy;
+        base = uC1;
+        float eL = length((p - vec2(-0.27, 0.26)) * vec2(1.0, 1.25));
+        float eR = length((p - vec2(0.27, 0.26)) * vec2(1.0, 1.25));
+        float eyes = smoothstep(0.105, 0.08, min(eL, eR));
+        float md = length(p - vec2(0.0, 0.06));
+        float mouth = smoothstep(0.37, 0.33, md) * step(p.y, -0.02);   // lower half -> open smile
+        base = mix(base, uC2, (eyes + mouth) * front);                 // dark ink
+        float teeth = mouth * smoothstep(-0.15, -0.11, p.y);           // white teeth strip on top
+        base = mix(base, vec3(0.98), teeth * 0.9 * front);
+        float tongue = smoothstep(0.14, 0.11, length((p - vec2(0.0, -0.27)) * vec2(1.0, 1.0))) * step(p.y, -0.12);
+        base = mix(base, uC3, tongue * front);                         // tongue
+        gloss = 70.0;
+    } else if (uSkin == 23) {       // poke ball (red top, white bottom, button)
+        float f = step(0.02, vObj.z);
+        base = n.y > 0.0 ? uC1 : uC2;                              // red top / white bottom
+        base = mix(base, vec3(0.05), smoothstep(0.075, 0.045, abs(n.y)));  // black equator band
+        float bd = length(vObj.xy);
+        base = mix(base, vec3(0.05), smoothstep(0.17, 0.155, bd) * f);     // outer black ring
+        base = mix(base, vec3(0.97), smoothstep(0.125, 0.11, bd) * f);     // white button
+        base = mix(base, vec3(0.05), smoothstep(0.062, 0.05, bd) * f);     // inner ring dot
+        base = mix(base, vec3(0.97), smoothstep(0.038, 0.028, bd) * f);
+        gloss = 90.0; specK = 1.2;
+    } else if (uSkin == 24) {       // sprinkle cookie (round ball + colourful sprinkles)
+        base = uC1 * (0.88 + 0.14 * fbm(vec2(lon * 3.0, lat * 4.0)));
+        vec2 g = vec2(lon / 6.2831 * 15.0, (lat * 0.5 + 0.5) * 15.0);
+        vec2 id = floor(g);
+        vec2 f = fract(g) - 0.5;
+        float h = hash21(id);
+        float rot = h * 6.2831;
+        vec2 fr = mat2(cos(rot), sin(rot), -sin(rot), cos(rot)) * f;   // random-angled sprinkle
+        float sp = smoothstep(0.30, 0.22, length(fr * vec2(1.0, 2.6))) * step(0.42, h);
+        vec3 cand = hue(fract(h * 9.0)) * 0.9 + 0.1;
+        base = mix(base, cand, sp);
+        gloss = 35.0; specK = 0.5;
+    } else if (uSkin == 25) {       // crystal cluster (round ball, faceted shading)
+        vec3 vc = voronoi(vec2(lon / 6.2831 * 7.0, (lat * 0.5 + 0.5) * 7.0));
+        vec2 rnd = vec2(vc.y, vc.z) - 0.5;
+        vec3 T = normalize(cross(N, vec3(0.0, 1.0, 0.001)));
+        vec3 Bt = cross(N, T);
+        N = normalize(N + (T * rnd.x + Bt * rnd.y) * 0.9);            // per-cell flat facets
+        float seam = smoothstep(0.0, 0.06, vc.x);
+        base = uC1 * (0.7 + vc.z * 0.5) * (0.55 + 0.45 * seam);
+        metal = 0.85; gloss = 90.0; specK = 1.3;
+    } else if (uSkin == 26) {       // cut diamond (round ball, faceted + sparkle)
+        vec3 vc = voronoi(vec2(lon / 6.2831 * 9.0, (lat * 0.5 + 0.5) * 9.0));
+        vec2 rnd = vec2(vc.y, vc.z) - 0.5;
+        vec3 T = normalize(cross(N, vec3(0.0, 1.0, 0.001)));
+        vec3 Bt = cross(N, T);
+        N = normalize(N + (T * rnd.x + Bt * rnd.y) * 0.7);
+        float seam = smoothstep(0.0, 0.05, vc.x);
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+        base = mix(uC1, uC2, fres) * (0.6 + 0.4 * seam);              // icy blue at edges
+        base += hue(vc.y + fres) * 0.16;                              // facet rainbow tint
+        float spark = step(0.9, fract(vc.y * 11.0 + uTime * 0.6));
+        emis += vec3(spark) * 0.6;
+        bloom = max(bloom, spark * 0.5);
+        metal = 0.45; gloss = 120.0; specK = 1.6;
+    } else if (uSkin == 27) {       // pastel rainbow stripes
+        float b = lat * 0.5 + 0.5;
+        float band = floor(b * 6.0) / 6.0;
+        vec3 rc = hue(band * 0.85 + 0.02);
+        base = mix(rc, vec3(1.0), 0.32);                             // pastel wash
+        gloss = 70.0; specK = 0.8;
     } else if (uSkin == 30) {       // coin
         float r = length(vObj.xz);
         float face = step(0.5, abs(n.y));

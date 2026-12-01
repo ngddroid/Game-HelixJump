@@ -53,6 +53,7 @@ import com.ngstudio.spindledrop.core.data.Economy
 import com.ngstudio.spindledrop.core.data.PlayerProfile
 import com.ngstudio.spindledrop.game.Sfx
 import com.ngstudio.spindledrop.game.level.Difficulty
+import com.ngstudio.spindledrop.game.theme.BallCategory
 import com.ngstudio.spindledrop.game.theme.Catalog
 import com.ngstudio.spindledrop.game.theme.Price
 import com.ngstudio.spindledrop.game.theme.Rarity
@@ -116,9 +117,22 @@ private fun ItemPreview(it: ShopItem, size: androidx.compose.ui.unit.Dp, p: Play
 fun ShopTab(p: PlayerProfile) {
     val s = LocalServices.current
     var cat by remember { mutableIntStateOf(0) }
+    var ballCat by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf<ShopItem?>(null) }
     var chestOpen by remember { mutableStateOf(false) }
     val tabs = listOf("Balls", "Trails", "Splats", "Chests")
+    val onPick: (ShopItem) -> Unit = { item ->
+        if (owned(p, item)) {
+            s.audio.sfx(Sfx.UI_TOGGLE)
+            s.profile.update { pr ->
+                when (item.kind) {
+                    Kind.BALL -> pr.copy(ball = item.id)
+                    Kind.TRAIL -> pr.copy(trail = item.id)
+                    Kind.SPLAT -> pr.copy(splat = item.id)
+                }
+            }
+        } else confirm = item
+    }
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -142,28 +156,46 @@ fun ShopTab(p: PlayerProfile) {
                     }
                 }
             }
-            if (cat < 3) {
-                val kind = Kind.entries[cat]
-                items(items(kind), key = { it.kind.name + it.id }) { item ->
-                    ItemCard(item, p) {
-                        if (owned(p, item)) {
-                            s.audio.sfx(Sfx.UI_TOGGLE)
-                            s.profile.update { pr ->
-                                when (item.kind) {
-                                    Kind.BALL -> pr.copy(ball = item.id)
-                                    Kind.TRAIL -> pr.copy(trail = item.id)
-                                    Kind.SPLAT -> pr.copy(splat = item.id)
-                                }
-                            }
-                        } else confirm = item
+            when {
+                cat == 0 -> {   // Balls, split into category sub-tabs
+                    item(span = { GridItemSpan(3) }) { BallCategoryTabs(ballCat) { ballCat = it } }
+                    val catEnum = BallCategory.entries[ballCat]
+                    val list = Catalog.balls.filter { Catalog.categoryOf(it) == catEnum }
+                        .map { ShopItem(Kind.BALL, it.id, it.name, it.rarity, it.price) }
+                    items(list, key = { it.kind.name + it.id }) { item ->
+                        ItemCard(item, p) { onPick(item) }
                     }
                 }
-            } else {
-                item(span = { GridItemSpan(3) }) { ChestsPanel(p, onOpen = { chestOpen = true }) }
+                cat < 3 -> {
+                    val kind = Kind.entries[cat]
+                    items(items(kind), key = { it.kind.name + it.id }) { item ->
+                        ItemCard(item, p) { onPick(item) }
+                    }
+                }
+                else -> item(span = { GridItemSpan(3) }) { ChestsPanel(p, onOpen = { chestOpen = true }) }
             }
         }
         PurchaseDialog(confirm, p, onClose = { confirm = null })
         ChestDialog(chestOpen, p) { chestOpen = false }
+    }
+}
+
+@Composable
+private fun BallCategoryTabs(selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Color(0x44000000), RoundedCornerShape(16.dp)).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        BallCategory.entries.forEachIndexed { i, c ->
+            val sel = selected == i
+            val click = rememberClick { onSelect(i) }
+            Box(
+                Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (sel) Brush.verticalGradient(listOf(GC.Sky.lighten(0.2f), GC.Sky)) else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)))
+                    .noRippleClick(click),
+                contentAlignment = Alignment.Center,
+            ) { StrokeText(c.label, size = 12.sp, strokeWidth = 1.5.dp, stroke = if (sel) GC.Sky.darken(0.6f) else GC.Ink, maxLines = 1) }
+        }
     }
 }
 

@@ -53,6 +53,11 @@ sealed class SimEvent {
     data class Vault(val ring: Int, val multiplier: Int, val coins: Int) : SimEvent()
     data class Boost(val ring: Int) : SimEvent()
     data class Death(val ring: Int, val theta: Float) : SimEvent()
+    /** The ball reached a higher rung: the current multiplier ticked up to [multiplier]. */
+    data class MultiplierStep(val ring: Int, val multiplier: Int) : SimEvent()
+    /** The player cashed out: score multiplied by [multiplier] (gaining [points]). */
+    data class MultiplierCatch(val ring: Int, val multiplier: Int, val points: Int) : SimEvent()
+    data class Checker(val ring: Int) : SimEvent()
     data class Win(val ring: Int) : SimEvent()
 }
 
@@ -95,6 +100,12 @@ class GameSim(val source: TowerSource, val level: Int, val endless: Boolean = fa
     var score = 0
         private set
     var coins = 0
+        private set
+    /** True once the ball passes the checker and enters the climbing multiplier column. */
+    var inMultiplierZone = false
+        private set
+    /** The multiplier of the tile the ball is currently passing (climbs 2x -> MAX). 0 before the zone. */
+    var currentMultiplier = 0
         private set
     var ringsPassed = 0
         private set
@@ -163,7 +174,9 @@ class GameSim(val source: TowerSource, val level: Int, val endless: Boolean = fa
         time += dt
         val prevBottom = ballY - Physics.BALL_RADIUS
         ballVy -= g * dt
-        if (ballVy < -Physics.TERMINAL_SPEED) ballVy = -Physics.TERMINAL_SPEED
+        // The climbing multiplier column falls slowly so the player can time their tap.
+        val terminal = if (inMultiplierZone) ZONE_TERMINAL else Physics.TERMINAL_SPEED
+        if (ballVy < -terminal) ballVy = -terminal
         ballY += ballVy * dt
         val ring = source.ring(nextRing) ?: return
         val top = ring.y
@@ -179,6 +192,12 @@ class GameSim(val source: TowerSource, val level: Int, val endless: Boolean = fa
         when (ring.kind) {
             RingKind.FINISH -> {
                 bounce(ring, theta, false)
+                if (inMultiplierZone && currentMultiplier >= 1) {
+                    // Threaded all the way to the bottom: cash the biggest multiplier.
+                    val before = score
+                    score *= currentMultiplier
+                    events += SimEvent.MultiplierCatch(ring.index, currentMultiplier, score - before)
+                }
                 status = SimStatus.WON
                 events += SimEvent.Win(ring.index)
                 return
@@ -205,11 +224,22 @@ class GameSim(val source: TowerSource, val level: Int, val endless: Boolean = fa
                 }
                 return
             }
+            RingKind.CHECKER -> {
+                // Checkered "finish line": the ball passes through and the multiplier climb begins.
+                inMultiplierZone = true
+                events += SimEvent.Checker(ring.index)
+                pass(ring, theta, smashed = true, countProgress = false)
+                return
+            }
             RingKind.NORMAL -> Unit
         }
         val c = ring.contactWithGrace(theta, time, cellOverrides[ring.index], ring.index !in slidersOff)
         when {
-            c == Contact.GAP -> pass(ring, theta, smashed = false, countProgress = true)
+            c == Contact.GAP -> {
+                if (ring.scoreMultiplier != 0) reachRung(ring) // threaded this rung's gap -> go deeper
+                pass(ring, theta, smashed = false, countProgress = true)
+            }
+            c == Contact.MULTIPLIER -> cashAtTile(ring, theta)
             blaze -> {
                 consumeBlaze()
                 pass(ring, theta, smashed = true, countProgress = true)
@@ -243,6 +273,32 @@ class GameSim(val source: TowerSource, val level: Int, val endless: Boolean = fa
             boostBlaze -> boostBlaze = false
             else -> combo = 0
         }
+    }
+
+    /** Threaded a rung's gap: record how deep the ball has safely reached (for the HUD). */
+    private fun reachRung(ring: RingSpec) {
+        inMultiplierZone = true
+        val m = ring.scoreMultiplier
+        if (m != currentMultiplier) {
+            currentMultiplier = m
+            events += SimEvent.MultiplierStep(ring.index, m)
+        }
+    }
+
+    /** Landed on a dodge-column tile: lock in its value, multiply the score, finish the level. */
+    private fun cashAtTile(ring: RingSpec, theta: Float) {
+        inMultiplierZone = true
+        val m = ring.scoreMultiplier.coerceAtLeast(1)
+        currentMultiplier = m
+        val before = score
+        score *= m
+        ballY = ring.y + Physics.BALL_RADIUS
+        ballVy = 0f
+        lastContactRing = ring.index
+        broken += ring.index
+        events += SimEvent.MultiplierCatch(ring.index, m, score - before)
+        status = SimStatus.WON
+        events += SimEvent.Win(ring.index)
     }
 
     private fun bounce(ring: RingSpec, theta: Float, onCrumble: Boolean) {
@@ -364,6 +420,8 @@ class GameSim(val source: TowerSource, val level: Int, val endless: Boolean = fa
     companion object {
         const val STEP = 1f / 240f
         const val SLOW_FACTOR = 0.6f
+        /** Downward speed cap inside the climbing multiplier column (units/s) — slow, for reaction time. */
+        const val ZONE_TERMINAL = 3.0f
         const val COIN_REACH = 22f
         const val POWERUP_REACH = 26f
         const val COIN_VALUE = 2

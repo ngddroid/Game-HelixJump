@@ -62,12 +62,16 @@ object Cell {
     const val GATE: Byte = 7
     const val VAULT: Byte = 8
     const val FINISH: Byte = 9
+    /** End-of-level score-multiplier platform (2x/3x/4x/5x/6x). Land on it to cash that multiplier. */
+    const val MULTIPLIER: Byte = 10
+    /** Checkered "finish line" ring: a pass-through marker before the multiplier bonus. */
+    const val CHECKER: Byte = 11
 }
 
 /** Result of sampling a ring at an angle and time. */
-enum class Contact { GAP, SAFE, HAZARD, BOOST, CRUMBLE, GATE, VAULT, FINISH }
+enum class Contact { GAP, SAFE, HAZARD, BOOST, CRUMBLE, GATE, VAULT, FINISH, MULTIPLIER, CHECKER }
 
-enum class RingKind { NORMAL, GATE, VAULT, FINISH }
+enum class RingKind { NORMAL, GATE, VAULT, FINISH, CHECKER }
 
 enum class PowerUpType { SHIELD, MAGNET, SLOWMO, DRILL }
 
@@ -122,6 +126,8 @@ class RingSpec(
     val powerUp: PowerUpType? = null,
     val powerUpAngle: Float = 0f,
     val vaultMultiplier: Int = 0,
+    /** Score multiplier (2..5) if this ring carries a MULTIPLIER tile; 0 otherwise. Stamped during generation. */
+    var scoreMultiplier: Int = 0,
 ) {
     val isDynamic: Boolean
         get() = spinSpeed != 0f || mirror || sliders.isNotEmpty() || rhythmPeriod > 0f
@@ -175,6 +181,8 @@ class RingSpec(
             Cell.GATE -> Contact.GATE
             Cell.VAULT -> Contact.VAULT
             Cell.FINISH -> Contact.FINISH
+            Cell.MULTIPLIER -> Contact.MULTIPLIER
+            Cell.CHECKER -> Contact.CHECKER
             else -> Contact.SAFE
         }
         if (useSliders && (base == Contact.SAFE || base == Contact.CRUMBLE) && sliders.isNotEmpty() && sliderCovers(theta, t)) {

@@ -178,6 +178,10 @@ fun PlayScreen(route: Route.Play) {
                             PowerUpType.DRILL -> "Drill! Smash 5 rings"
                         })
                         is UiEvent.Vault -> floaters += Floater(System.nanoTime(), "x${e.multiplier}  +${e.coins}", GC.Yellow, true)
+                        is UiEvent.Multiplier -> {
+                            floaters += Floater(System.nanoTime(), "×${e.multiplier}  +${e.points}", GC.Yellow, true)
+                            if (floaters.size > 6) floaters.removeAt(0)
+                        }
                         is UiEvent.GateHit -> gate = Pair(e.hpLeft, e.maxHp)
                         UiEvent.IntroDone -> { if (route.mode == Mode.LEVEL && level <= 3) showHint = true }
                         is UiEvent.Died -> {
@@ -328,6 +332,24 @@ private fun Hud(h: HudState, mode: Mode, level: Int, floaters: List<Floater>, on
             val sc by animateFloatAsState(1f, label = "score")
             StrokeText("%,d".format(h.score), size = 52.sp, strokeWidth = 5.dp, modifier = Modifier.scale(sc))
             for (f in floaters) key(f.id) { FloaterText(f) }
+        }
+        if (h.multiplier > 0) {
+            Spacer(Modifier.height(10.dp))
+            val pulse by rememberInfiniteTransition(label = "mult").animateFloat(
+                1f, 1.14f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "multPulse",
+            )
+            val mc = when {
+                h.multiplier < 6 -> GC.Pink; h.multiplier < 12 -> GC.Purple
+                h.multiplier < 20 -> GC.Sky; else -> GC.Mint
+            }
+            Box(
+                Modifier.scale(pulse).background(mc, RoundedCornerShape(18.dp)).padding(horizontal = 20.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                StrokeText("×${h.multiplier}", size = 40.sp, strokeWidth = 4.dp)
+            }
+            Spacer(Modifier.height(4.dp))
+            StrokeText("DODGE FOR MORE!", size = 18.sp, strokeWidth = 2.dp)
         }
         if (h.isBoss && gate != null) {
             Spacer(Modifier.height(4.dp))

@@ -40,14 +40,14 @@ class RingMesh(val mesh: Mesh, val parts: List<ArcPart>) {
         for (p in parts) {
             val pEnd = p.firstIndex + p.sweepCount + 2 * p.capCount
             val c = cur
-            if (c != null && c.type == p.type && p.type != Cell.CRUMBLE && p.firstIndex == end) {
+            if (c != null && c.type == p.type && p.type != Cell.CRUMBLE && p.type != Cell.MULTIPLIER && p.firstIndex == end) {
                 end = pEnd
             } else {
-                if (c != null) add(DrawBatch(c.type, first, end - first, if (c.type == Cell.CRUMBLE) c else null))
+                if (c != null) add(DrawBatch(c.type, first, end - first, if (c.type == Cell.CRUMBLE || c.type == Cell.MULTIPLIER) c else null))
                 cur = p; first = p.firstIndex; end = pEnd
             }
         }
-        cur?.let { add(DrawBatch(it.type, first, end - first, if (it.type == Cell.CRUMBLE) it else null)) }
+        cur?.let { add(DrawBatch(it.type, first, end - first, if (it.type == Cell.CRUMBLE || it.type == Cell.MULTIPLIER) it else null)) }
     }
 
     fun release() = mesh.release()
@@ -95,6 +95,8 @@ object MeshFactory {
             Cell.GATE -> floatArrayOf(-0.44f, 0.04f, -0.02f, -0.10f)
             Cell.VAULT -> floatArrayOf(-t, 0.0f, 0.0f, -0.04f)
             Cell.FINISH -> floatArrayOf(-0.32f, 0.0f, 0.0f, -0.08f)
+            Cell.MULTIPLIER -> floatArrayOf(-t, 0.06f, -0.02f, -0.02f)
+            Cell.CHECKER -> floatArrayOf(-0.16f, 0.02f, -0.06f, -0.06f)
             else -> floatArrayOf(-t, 0f, 0f, 0f)
         }
     }
@@ -108,7 +110,7 @@ object MeshFactory {
             val code = cells[0]
             parts += buildArc(v, idx, code, 0f, 360f, closed = true)
         } else {
-            val types = byteArrayOf(Cell.NORMAL, Cell.HAZARD, Cell.CRUMBLE, Cell.BOOST, Cell.SHUTTER, Cell.PULSE)
+            val types = byteArrayOf(Cell.NORMAL, Cell.HAZARD, Cell.CRUMBLE, Cell.BOOST, Cell.SHUTTER, Cell.PULSE, Cell.MULTIPLIER)
             for (t in types) {
                 val runs = TowerBuilder.runsOf(cells, t)
                 if (runs.size == 1 && runs[0].second == 360) {

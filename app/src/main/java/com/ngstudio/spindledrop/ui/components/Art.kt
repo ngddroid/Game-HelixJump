@@ -45,7 +45,12 @@ fun GameSurface(engine: GameEngine, modifier: Modifier = Modifier, active: Boole
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val holder = remember { arrayOfNulls<GameView>(1) }
     AndroidView(
-        factory = { ctx -> GameView(ctx, engine).also { holder[0] = it } },
+        factory = { ctx ->
+            engine.labelTypeface = runCatching {
+                androidx.core.content.res.ResourcesCompat.getFont(ctx, com.ngstudio.spindledrop.R.font.lilita_one)
+            }.getOrNull()
+            GameView(ctx, engine).also { holder[0] = it }
+        },
         modifier = modifier,
         update = { v ->
             v.renderMode = if (active) android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY else android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY

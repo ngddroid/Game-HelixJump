@@ -94,6 +94,9 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
     private var particleAtlas = 0
     private var splatAtlas = 0
     private var maskTex = 0
+    private var multTex = 0
+    /** Rounded font for the multiplier-tile numbers; set by the view before the GL surface is created. */
+    var labelTypeface: android.graphics.Typeface? = null
     private var emptyVao = 0
     private val post = PostFx()
     private val baker = PatternBaker()
@@ -207,6 +210,7 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
             coinMesh = MeshFactory.coin()
             particleAtlas = ProceduralTextures.upload(ProceduralTextures.particleAtlas(), true)
             splatAtlas = ProceduralTextures.upload(ProceduralTextures.splatAtlas(), true)
+            multTex = ProceduralTextures.upload(ProceduralTextures.multiplierAtlas(labelTypeface), true)
             maskTex = ProceduralTextures.createMaskTexture()
             emptyVao = Gl_gen()
             post.init()
@@ -684,6 +688,38 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
                     sendResult(won = false)
                 }
             }
+            is SimEvent.Checker -> {
+                val r = source.ring(e.ring) ?: continue
+                tapped = false // don't let a stale tap cash out the instant the zone starts
+                shake = max(shake, 0.12f)
+                flash = max(flash, 0.18f); flashColor = floatArrayOf(1f, 1f, 1f)
+                dust(r.y, floatArrayOf(0.95f, 0.95f, 0.95f), 16)
+                if (mode != Mode.PREVIEW) feedback.sfx(Sfx.BOOST, 1.1f)
+            }
+            is SimEvent.MultiplierStep -> {
+                // The multiplier ticked up one rung: a quick pop; the HUD shows the live number.
+                punch = max(punch, 0.6f)
+                if (mode != Mode.PREVIEW) feedback.sfx(Sfx.STAR, (0.7f + e.multiplier * 0.02f).coerceAtMost(1.6f))
+            }
+            is SimEvent.MultiplierCatch -> {
+                // Cash out: big celebration.
+                val r = source.ring(e.ring)
+                val y = (r?.y ?: sim.ballY) + 0.5f
+                shake = max(shake, 0.3f); punch = 1f
+                flash = max(flash, 0.35f); flashColor = floatArrayOf(1f, 0.95f, 0.7f)
+                repeat(particles.scaled(120)) {
+                    val colors = intArrayOf(0xFFFF4F9A.toInt(), 0xFFFFC93C.toInt(), 0xFF3DDC97.toInt(), 0xFF39B8FF.toInt(), 0xFFB45CFF.toInt(), 0xFF33CCCC.toInt())
+                    particles.emit(
+                        (particles.rnd.nextFloat() - 0.5f) * 4f, y + particles.rnd.nextFloat() * 2f, (particles.rnd.nextFloat() - 0.3f) * 2.5f,
+                        (particles.rnd.nextFloat() - 0.5f) * 2f, 1f + particles.rnd.nextFloat() * 3f, (particles.rnd.nextFloat() - 0.5f) * 2f,
+                        1.4f, 0.16f, 0.12f, colors[particles.rnd.nextInt(colors.size)], 1f, 0.8f, Tile.CONFETTI, gravity = 6f, additive = true, rotVel = 6f)
+                }
+                if (mode != Mode.PREVIEW) {
+                    feedback.sfx(Sfx.VAULT_BREAK, 1.2f)
+                    feedback.haptic(Haptic.HEAVY)
+                    listener?.onEvent(UiEvent.Multiplier(e.multiplier, e.points))
+                }
+            }
             is SimEvent.Win -> {
                 status = PlayStatus.WON
                 winTime = 0f
@@ -1059,6 +1095,7 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
         glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, baker.texA); p.i("uDetailA", 4)
         glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, baker.texB); p.i("uDetailB", 5)
         glActiveTexture(GL_TEXTURE6); glBindTexture(GL_TEXTURE_2D, baker.noiseTex); p.i("uNoise", 6)
+        glActiveTexture(GL_TEXTURE7); glBindTexture(GL_TEXTURE_2D, multTex); p.i("uMultTex", 7)
         glActiveTexture(GL_TEXTURE0)
     }
 
@@ -1184,6 +1221,14 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
             }
             Cell.VAULT -> surface.i("uType", 7)
             Cell.FINISH -> surface.i("uType", 8)
+            Cell.MULTIPLIER -> {
+                surface.i("uType", 10)
+                surface.f("uState", ring.scoreMultiplier.toFloat())
+                val p = b.part
+                val center = if (p != null) p.startDeg + p.lenDeg * 0.5f else 0f
+                surface.f("uGlyphCenter", center)
+            }
+            Cell.CHECKER -> surface.i("uType", 11)
             else -> surface.i("uType", 0)
         }
         if (b.type != Cell.PULSE) surface.f("uAlpha", 1f)
@@ -1199,6 +1244,8 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
             Cell.GATE -> { surface.i("uType", 6); surface.v3("uSpecial", theme.gate); surface.f("uState", 1f) }
             Cell.VAULT -> surface.i("uType", 7)
             Cell.FINISH -> surface.i("uType", 8)
+            Cell.MULTIPLIER -> { surface.i("uType", 10); surface.f("uState", 2f); surface.f("uGlyphCenter", 0f) }
+            Cell.CHECKER -> surface.i("uType", 11)
             Cell.SHUTTER -> surface.i("uType", 0)
             else -> { surface.i("uType", 0); surface.f("uState", 0f) }
         }
@@ -1278,7 +1325,7 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
         ballProg.f("uMetal", b.metal)
         ballProg.f("uEmis", b.emissive)
         ballProg.f("uBlaze", if (sim.blazeActive) 1f else 0f)
-        val isFace = b.skin == 10 || b.skin == 19
+        val isFace = b.skin == 10 || b.skin == 19 || b.skin == 20 || b.skin == 21 || b.skin == 22 || b.skin == 23
         if (isFace) setIdentity3(mObj3) else {
             Matrix.setRotateM(mA, 0, time * 40f, 1f, 0.35f, 0.2f)
             mObj3[0] = mA[0]; mObj3[1] = mA[1]; mObj3[2] = mA[2]
@@ -1430,7 +1477,8 @@ class GameEngine(private val feedback: Feedback) : GLSurfaceView.Renderer {
             mode = mode, level = level, status = status, score = sim.score,
             progress = if (progressRings > 0) sim.progress(progressRings) else 0f,
             combo = sim.combo, blaze = sim.blazeActive, coins = sim.coins, shield = sim.shieldActive,
-            magnet = sim.magnetTime, slow = sim.slowTime, drill = sim.drillLeft, depth = sim.ringsPassed,
+            magnet = sim.magnetTime, slow = sim.slowTime, drill = sim.drillLeft,
+            multiplier = if (sim.inMultiplierZone) sim.currentMultiplier else 0, depth = sim.ringsPassed,
             worldName = currentWorld.name, isBoss = spec?.isBoss ?: false, fps = fps,
         )
         if (h != lastHud) {

@@ -9,6 +9,15 @@ enum class Rarity(val label: String, val color: Long) {
     LEGENDARY("Legendary", 0xFFFFB020),
 }
 
+/** Shop sub-tabs for the Balls section. Order here is the tab order. */
+enum class BallCategory(val label: String) {
+    BASIC("Basic"),
+    RARE("Rare"),
+    FUNKY("Funky"),
+    EPIC("Epic"),
+    LEGENDARY("Legend"),
+}
+
 /** Price: coins, or gems when [gems] > 0. Zero = free/starter. */
 data class Price(val coins: Int = 0, val gems: Int = 0) {
     val free get() = coins == 0 && gems == 0
@@ -26,6 +35,8 @@ data class BallSkin(
     val metal: Float = 0f,
     val emissive: Float = 0f,
     val splat: Int,
+    /** Overrides the shop sub-tab; when null it follows [rarity]. */
+    val category: BallCategory? = null,
 )
 
 enum class TrailStyle { NONE, COMET, RAINBOW, FIRE, BUBBLES, STARS, HEARTS, NOTES, SMOKE, LIGHTNING }
@@ -47,18 +58,26 @@ object Catalog {
         BallSkin("swirl", "Candy Swirl", Rarity.RARE, Price(900), 2, c("#FF6FB5"), c("#FFFFFF"), splat = c("#FF6FB5")),
         BallSkin("polka", "Polka", Rarity.RARE, Price(900), 3, c("#2EC4B6"), c("#FFFFFF"), splat = c("#2EC4B6")),
         BallSkin("checker", "Checkmate", Rarity.RARE, Price(1200), 11, c("#1D1D2B"), c("#FFFFFF"), splat = c("#3A3A55")),
-        BallSkin("smiley", "Sunny Smile", Rarity.RARE, Price(1200), 10, c("#FFD23F"), c("#3B2A1A"), c("#FF8A7A"), splat = c("#FFC21A")),
-        BallSkin("sleepy", "Sleepyhead", Rarity.RARE, Price(1200), 19, c("#9AD8FF"), c("#22304A"), c("#FF9FB8"), splat = c("#7CC8FF")),
+        BallSkin("smiley", "Sunny Smile", Rarity.RARE, Price(1200), 10, c("#FFD23F"), c("#3B2A1A"), c("#FF8A7A"), splat = c("#FFC21A"), category = BallCategory.FUNKY),
+        BallSkin("sleepy", "Sleepyhead", Rarity.RARE, Price(1200), 19, c("#9AD8FF"), c("#22304A"), c("#FF9FB8"), splat = c("#7CC8FF"), category = BallCategory.FUNKY),
         BallSkin("moon", "Moon Rock", Rarity.RARE, Price(1500), 12, c("#C9CED8"), c("#8E95A3"), splat = c("#AEB5C2")),
         BallSkin("marble", "Marble", Rarity.RARE, Price(1500), 16, c("#F4F1EC"), c("#4A4A5A"), splat = c("#BFB9B0")),
+        BallSkin("apple", "Juicy Apple", Rarity.RARE, Price(1200), 20, c("#E8392E"), c("#4CAF50"), c("#7A4A22"), splat = c("#E8392E"), category = BallCategory.FUNKY),
+        BallSkin("fish", "Bubbles", Rarity.RARE, Price(1500), 21, c("#2FA8F0"), c("#D6F0FF"), c("#FF8A5B"), splat = c("#2FA8F0"), category = BallCategory.FUNKY),
         BallSkin("pearl", "Pearl", Rarity.EPIC, Price(2200), 18, c("#F7F2FF"), c("#FFFFFF"), splat = c("#E6DDF8")),
         BallSkin("chrome", "Chrome", Rarity.EPIC, Price(2500), 5, c("#E8ECF2"), c("#FFFFFF"), metal = 1f, splat = c("#B7C0CC")),
         BallSkin("gold", "Gold Rush", Rarity.EPIC, Price(2500), 5, c("#FFC53D"), c("#FFFFFF"), metal = 1f, splat = c("#FFB020")),
-        BallSkin("donut", "Glazed Donut", Rarity.EPIC, Price(2800), 14, c("#FF8FC8"), c("#E0A060"), splat = c("#FF8FC8")),
+        BallSkin("donut", "Glazed Donut", Rarity.EPIC, Price(2800), 14, c("#FF8FC8"), c("#E0A060"), splat = c("#FF8FC8"), category = BallCategory.FUNKY),
         BallSkin("frost", "Frostbite", Rarity.EPIC, Price(3000), 7, c("#BFEFFF"), c("#3FA9FF"), splat = c("#8FD8FF")),
         BallSkin("lava", "Lava Core", Rarity.EPIC, Price(3000), 6, c("#2A1A18"), c("#FF6A1A"), splat = c("#FF6A1A")),
         BallSkin("disco", "Disco Night", Rarity.EPIC, Price(3500), 8, c("#D8DEEA"), c("#FFFFFF"), metal = 0.6f, splat = c("#C08CFF")),
         BallSkin("neon", "Neon Globe", Rarity.EPIC, Price(3500), 15, c("#14102B"), c("#34F5FF"), splat = c("#34F5FF")),
+        BallSkin("sprinkle", "Sprinkle Cookie", Rarity.EPIC, Price(2500), 24, c("#C98A4E"), c("#FFFFFF"), splat = c("#C98A4E")),
+        BallSkin("crystal", "Crystal", Rarity.EPIC, Price(3000), 25, c("#EAF0FF"), c("#FFFFFF"), splat = c("#CBD8F0")),
+        BallSkin("diamond", "Diamond", Rarity.EPIC, Price(3200), 26, c("#F2F8FF"), c("#9FD4FF"), splat = c("#BFE4FF")),
+        BallSkin("rainbowbar", "Rainbow", Rarity.EPIC, Price(2800), 27, c("#FFFFFF"), c("#FFFFFF"), splat = c("#FF7AC0")),
+        BallSkin("emoji", "LOL", Rarity.EPIC, Price(2200), 22, c("#FFC83D"), c("#3A2A1E"), c("#FF5A6E"), splat = c("#FFC21A"), category = BallCategory.FUNKY),
+        BallSkin("pokeball", "Catch Ball", Rarity.EPIC, Price(2800), 23, c("#EE3B3B"), c("#FAFAFA"), c("#FAFAFA"), splat = c("#EE3B3B"), category = BallCategory.FUNKY),
         BallSkin("planet", "Ringworld", Rarity.LEGENDARY, Price(gems = 60), 9, c("#FFB067"), c("#C96B3C"), splat = c("#FF9A4D")),
         BallSkin("galaxy", "Galaxy", Rarity.LEGENDARY, Price(6000), 4, c("#120A3A"), c("#5A2DB8"), c("#FF4FD8"), splat = c("#7B4DFF")),
         BallSkin("sun", "Solar Flare", Rarity.LEGENDARY, Price(6000), 13, c("#FFD23F"), c("#FF5A1F"), splat = c("#FF8A1F")),
@@ -95,6 +114,14 @@ object Catalog {
         index < 6 -> Price(3000)
         index < 9 -> Price(4000)
         else -> Price(5000)
+    }
+
+    /** The shop sub-tab a ball belongs to (explicit override, else by rarity). */
+    fun categoryOf(b: BallSkin): BallCategory = b.category ?: when (b.rarity) {
+        Rarity.COMMON -> BallCategory.BASIC
+        Rarity.RARE -> BallCategory.RARE
+        Rarity.EPIC -> BallCategory.EPIC
+        Rarity.LEGENDARY -> BallCategory.LEGENDARY
     }
 
     fun ball(id: String) = balls.firstOrNull { it.id == id } ?: balls[0]

@@ -72,9 +72,29 @@ class TowerBuilder(
             RingKind.GATE -> Cell.GATE
             RingKind.VAULT -> Cell.VAULT
             RingKind.FINISH -> Cell.FINISH
+            RingKind.CHECKER -> Cell.CHECKER
             RingKind.NORMAL -> Cell.NORMAL
         }
         val ring = RingSpec(index, kind, ByteArray(360) { code }, gateHp = gateHp, vaultMultiplier = vaultMultiplier)
+        val next = solver.pass(ring, entries)
+        commit(ring, if (next.isNotEmpty()) next else entries)
+        return ring
+    }
+
+    /**
+     * One rung of the dodge column worth [value]x: two [tileSpan]-wide obstacle tiles on opposite
+     * sides with a gap between them, the whole ring rotated by [baseRot] so the gap keeps moving.
+     * Steer the ball through the gap to drop to the next (higher) rung; land on a tile to cash [value]x.
+     */
+    fun buildMultiplierRow(index: Int, value: Int, tileSpan: Float, baseRot: Float): RingSpec {
+        val cells = ByteArray(360) { Cell.GAP }
+        val span = tileSpan.toInt().coerceIn(1, 179)
+        for (t in 0..1) {
+            // Tiles at local 0 and 180; the threadable gap sits at local 90 (and 270).
+            val start = Physics.wrap360(180f * t - tileSpan / 2f).toInt()
+            for (k in 0 until span) cells[(start + k) % 360] = Cell.MULTIPLIER
+        }
+        val ring = RingSpec(index, RingKind.NORMAL, cells, baseRotation = baseRot, scoreMultiplier = value)
         val next = solver.pass(ring, entries)
         commit(ring, if (next.isNotEmpty()) next else entries)
         return ring
@@ -374,6 +394,12 @@ class TowerBuilder(
 
 object LevelGenerator {
     const val GAME_SEED = 0x5917_D1E0_2026_0001L
+    /** Angular width (degrees) of each obstacle tile (two per ring); smaller => wider gap to thread. */
+    const val MULTIPLIER_TILE_SPAN = 72f
+    /** Each ring's tiles are rotated this far past the one above, so the gap to thread keeps moving. */
+    const val MULTIPLIER_ROW_STAGGER = 26f
+    /** Highest multiplier the dodge column reaches (one ring per value, 2x .. this). */
+    const val MULTIPLIER_MAX = 35
     private const val CACHE_SIZE = 6
     private val cache = object : LinkedHashMap<Int, LevelSpec>(8, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, LevelSpec>?) = size > CACHE_SIZE
@@ -424,6 +450,12 @@ object LevelGenerator {
         if (boss) rings += builder.buildSpecial(0, RingKind.GATE, gateHp = p.gateHp)
         val mults = if (p.vaultRings == 2) listOf(2, 3) else listOf(2, 3, 5)
         for (m in mults) rings += builder.buildSpecial(0, RingKind.VAULT, vaultMultiplier = m)
+        // Checkered "finish line" tile, then the dodge column (2x .. MAX, one rung each). Steer the
+        // ball through the moving gaps to drop deeper for a bigger number; a tile landed on cashes it.
+        rings += builder.buildSpecial(0, RingKind.CHECKER)
+        for ((i, value) in (2..MULTIPLIER_MAX).withIndex()) {
+            rings += builder.buildMultiplierRow(0, value, MULTIPLIER_TILE_SPAN, i * MULTIPLIER_ROW_STAGGER)
+        }
         rings += builder.buildSpecial(0, RingKind.FINISH)
         // Renumber so vertical stacking (y = -index * RING_SPACING) stays sequential after inserts.
         for (i in rings.indices) rings[i].index = i
@@ -475,6 +507,10 @@ object LevelGenerator {
         for (i in 0 until p.ringCount) rings += builder.buildRing(i)
         var idx = p.ringCount
         for (m in listOf(2, 3, 5)) rings += builder.buildSpecial(idx++, RingKind.VAULT, vaultMultiplier = m)
+        rings += builder.buildSpecial(idx++, RingKind.CHECKER)
+        for ((i, value) in (2..MULTIPLIER_MAX).withIndex()) {
+            rings += builder.buildMultiplierRow(idx++, value, MULTIPLIER_TILE_SPAN, i * MULTIPLIER_ROW_STAGGER)
+        }
         rings += builder.buildSpecial(idx, RingKind.FINISH)
         return LevelSpec(base, p.d, (dayIndex % Difficulty.WORLD_COUNT).toInt(), rings, p.gravityScale, false, null, p.ringCount, seed)
     }

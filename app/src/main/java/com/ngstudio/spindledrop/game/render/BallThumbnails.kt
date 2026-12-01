@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
  * EGL context, and caches them as PNGs. Used by the shop, onboarding and profile.
  */
 object BallThumbnails {
-    private const val VERSION = 3
+    private const val VERSION = 6
     private const val RENDER = 320
     private const val OUT = 192
     private val cache = ConcurrentHashMap<String, Bitmap>()
@@ -120,7 +120,7 @@ object BallThumbnails {
                 prog.m4("uLightVP", model)
                 prog.m4("uModel", model)
                 val rot = FloatArray(9)
-                if (b.skin == 10 || b.skin == 19) { rot[0] = 1f; rot[4] = 1f; rot[8] = 1f } else {
+                if (b.skin == 10 || b.skin == 19 || b.skin == 20 || b.skin == 21 || b.skin == 22 || b.skin == 23) { rot[0] = 1f; rot[4] = 1f; rot[8] = 1f } else {
                     val m = FloatArray(16); Matrix.setRotateM(m, 0, 25f, 1f, 0.4f, 0f)
                     rot[0] = m[0]; rot[1] = m[1]; rot[2] = m[2]; rot[3] = m[4]; rot[4] = m[5]; rot[5] = m[6]; rot[6] = m[8]; rot[7] = m[9]; rot[8] = m[10]
                 }
