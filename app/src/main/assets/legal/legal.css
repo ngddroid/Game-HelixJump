@@ -1,0 +1,438 @@
+/* Lumo Sort: Color Sort Puzzle - website styles (home, Privacy Policy, Terms & Conditions).
+   Fully local: no network resources and no JavaScript. The same folder is shown inside the app
+   (assets/legal) and can be uploaded as the website.
+   Same layout as the NG Studio Splash Dash site, in Lumo Sort's night-sky colours. */
+
+@font-face {
+  font-family: 'Fredoka';
+  src: url('fonts/fredoka.ttf') format('truetype');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --sky-1: #F6F1FF;
+  --sky-2: #E7DDFF;
+  --royal: #2A1458;
+  --royal-2: #5B2FB8;
+  --midnight: #12072A;
+  --gold: #FFC23D;
+  --gold-light: #FFE08A;
+  --gold-deep: #C98A1A;
+  --coral: #FF6B6B;
+  --teal: #2EC4B6;
+  --purple: #8E5CFF;
+  --magenta: #B3368C;
+  --paper: #FFFDF8;
+  --paper-2: #F3EDFF;
+  --ink: #2A1458;
+  --ink-soft: #5E5080;
+  --link: #6A3FD8;
+  --link-visited: #9A3F8C;
+  --card-shadow: 0 3px 0 rgba(42, 20, 88, 0.14), 0 10px 22px rgba(42, 20, 88, 0.14);
+  --rule: rgba(42, 20, 88, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.6;
+  background-color: var(--sky-2);
+  background-image:
+    radial-gradient(circle at 15% 0, rgba(255, 194, 61, 0.22) 0, rgba(255, 194, 61, 0) 260px),
+    radial-gradient(circle at 90% 30%, rgba(142, 92, 255, 0.14) 0, rgba(142, 92, 255, 0) 280px),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%);
+  background-repeat: no-repeat;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 16px 28px;
+}
+
+/* ---------- Typography ---------- */
+
+h1, h2, h3, .brand, .toc-title, .footer-title, .powered-label {
+  font-family: 'Fredoka', 'Arial Rounded MT Bold', -apple-system, Roboto, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+p { margin: 0 0 0.8em; }
+p:last-child { margin-bottom: 0; }
+
+ul {
+  margin: 0.2em 0 0.9em;
+  padding-left: 1.25em;
+}
+ul:last-child { margin-bottom: 0; }
+li { margin-bottom: 0.35em; }
+li::marker { color: var(--coral); }
+
+strong { color: var(--ink); font-weight: 650; }
+
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:visited { color: var(--link-visited); }
+
+.url {
+  font-family: ui-monospace, 'Roboto Mono', Menlo, monospace;
+  font-size: 0.86em;
+  word-break: break-all;
+  color: var(--ink-soft);
+}
+
+/* ---------- Hero: night-sky banner ---------- */
+
+.sign {
+  position: relative;
+  margin: 6px 4px 22px;
+  padding: 24px 18px 20px;
+  text-align: center;
+  border-radius: 18px;
+  border: 3px solid var(--gold);
+  background-color: var(--royal);
+  background-image:
+    radial-gradient(circle at 50% -20%, rgba(255, 224, 138, 0.38) 0, rgba(255, 224, 138, 0) 60%),
+    radial-gradient(circle at 12% 74%, rgba(255, 255, 255, 0.9) 0 1.5px, rgba(255, 255, 255, 0) 2.5px),
+    radial-gradient(circle at 22% 30%, rgba(255, 243, 176, 0.9) 0 1.5px, rgba(255, 243, 176, 0) 2.5px),
+    radial-gradient(circle at 80% 26%, rgba(255, 255, 255, 0.85) 0 1.2px, rgba(255, 255, 255, 0) 2.2px),
+    radial-gradient(circle at 88% 78%, rgba(189, 244, 255, 0.9) 0 1.5px, rgba(189, 244, 255, 0) 2.5px),
+    radial-gradient(circle at 8% 100%, rgba(179, 54, 140, 0.55) 0, rgba(179, 54, 140, 0) 55%),
+    linear-gradient(180deg, #7A45E0 0%, var(--royal-2) 40%, var(--royal) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 224, 138, 0.35),
+    0 4px 0 var(--gold-deep),
+    0 12px 26px rgba(42, 20, 88, 0.35);
+}
+
+/* little world emblems in the corners */
+.suit {
+  position: absolute;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.9;
+}
+.suit.tl { top: 10px; left: 12px; }
+.suit.tr { top: 10px; right: 12px; }
+.suit.bl { bottom: 10px; left: 12px; }
+.suit.br { bottom: 10px; right: 12px; }
+
+.brand {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 3px 14px;
+  font-size: 15px;
+  color: var(--royal);
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  border: 2px solid var(--gold-deep);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--gold-deep);
+  letter-spacing: 0.5px;
+}
+
+.sign h1 {
+  margin: 10px 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--gold-light);
+  text-shadow:
+    -2px -2px 0 var(--midnight),
+     2px -2px 0 var(--midnight),
+    -2px  2px 0 var(--midnight),
+     2px  2px 0 var(--midnight),
+     0    4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.effective {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #F3ECFF;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 8px;
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 16px 16px 16px 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 40%),
+    var(--paper);
+  border-radius: 16px;
+  border-left: 6px solid var(--gold);
+  box-shadow: var(--card-shadow);
+  scroll-margin-top: 12px;
+}
+
+.card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--royal);
+}
+
+.card h3 {
+  margin: 14px 0 6px;
+  font-size: 17px;
+  color: var(--magenta);
+}
+
+/* gold star badge */
+.badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #FFF6D0 0, var(--gold) 58%, var(--gold-deep) 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 2px 0 rgba(42, 20, 88, 0.35);
+  border: 2px solid var(--royal);
+}
+
+.note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  border: 1px dashed rgba(42, 20, 88, 0.3);
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.intro { border-left-color: var(--coral); }
+
+/* ---------- Table of contents ---------- */
+
+.toc { border-left-color: var(--teal); }
+
+.toc-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--royal);
+}
+
+.toc ol {
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.toc li {
+  margin: 0;
+  padding: 5px 0;
+  line-height: 1.5;
+}
+.toc li + li { border-top: 1px solid var(--rule); }
+.toc li::marker { color: var(--gold-deep); font-weight: 700; }
+
+.toc a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(42, 20, 88, 0.45);
+}
+.toc a:visited { color: var(--ink); }
+.toc a:active { color: var(--link); }
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin: 24px 4px 4px;
+  padding: 18px 16px;
+  text-align: center;
+  color: #F3ECFF;
+  border-radius: 18px;
+  border: 3px solid var(--gold);
+  background:
+    radial-gradient(circle at 88% 20%, rgba(255, 255, 255, 0.85) 0 1.5px, rgba(255, 255, 255, 0) 2.5px),
+    radial-gradient(circle at 8% 78%, rgba(255, 243, 176, 0.85) 0 1.5px, rgba(255, 243, 176, 0) 2.5px),
+    radial-gradient(circle at 50% 120%, rgba(255, 194, 61, 0.25) 0, rgba(255, 194, 61, 0) 60%),
+    linear-gradient(180deg, var(--royal-2), var(--royal));
+  box-shadow: 0 4px 0 var(--gold-deep), 0 10px 22px rgba(42, 20, 88, 0.3);
+}
+
+.footer .footer-title {
+  margin: 0 0 6px;
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--gold-light);
+  text-shadow: 0 2px 0 var(--midnight);
+}
+
+.footer p { margin: 0 0 4px; font-size: 14.5px; }
+
+.footer a,
+.footer a:visited { color: var(--gold-light); font-weight: 600; }
+
+.footer .small { margin-top: 10px; font-size: 12.5px; opacity: 0.85; }
+
+/* a little row of twinkling stars under the footer */
+.suits-row {
+  height: 14px;
+  margin: 16px auto 0;
+  max-width: 220px;
+  font-size: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14'%3E%3Cpath d='M20 1.5q1 4.5 5.5 5.5-4.5 1-5.5 5.5-1-4.5-5.5-5.5 4.5-1 5.5-5.5z' fill='%23FFC23D'/%3E%3Ccircle cx='5' cy='7' r='1.4' fill='%238E5CFF'/%3E%3Ccircle cx='35' cy='7' r='1.4' fill='%232EC4B6'/%3E%3C/svg%3E") repeat-x center / 40px 14px;
+  opacity: 0.85;
+}
+
+/* ---------- Powered by (studio logo at the very end) ---------- */
+
+.powered {
+  margin: 20px 0 8px;
+  text-align: center;
+}
+
+.powered-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--royal);
+}
+
+.powered-logo {
+  display: block;
+  margin: 0 auto;
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  box-shadow: 0 4px 0 rgba(42, 20, 88, 0.2), 0 10px 22px rgba(42, 20, 88, 0.25);
+}
+
+/* ---------- Website home (index.html) ---------- */
+
+.home { text-align: center; }
+
+.home .app-logo {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 6px auto 16px;
+  border-radius: 38px;
+  box-shadow: 0 6px 0 rgba(42, 20, 88, 0.2), 0 16px 30px rgba(42, 20, 88, 0.3), 0 0 40px rgba(255, 194, 61, 0.25);
+}
+
+.home .lead { color: var(--ink-soft); margin: 0 auto 6px; max-width: 520px; }
+
+.games {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.games li {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 2px solid var(--gold);
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--royal);
+}
+
+.store-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 220px;
+  margin: 22px auto 6px;
+  padding: 14px 24px;
+  font-family: 'Fredoka', 'Arial Rounded MT Bold', -apple-system, Roboto, sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--royal);
+  text-decoration: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  border: 3px solid var(--gold-deep);
+  box-shadow: 0 4px 0 var(--gold-deep), 0 10px 20px rgba(42, 20, 88, 0.25);
+}
+.store-btn:visited { color: var(--royal); }
+
+.legal-links { margin: 22px 0 6px; font-size: 15px; }
+.legal-links a { color: var(--ink-soft); }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 360px) {
+  body { font-size: 15px; }
+  .sign h1 { font-size: 28px; }
+  .card { padding: 14px 13px 14px 15px; }
+  .card h2 { font-size: 19.5px; }
+}
+
+/* ---------- Dark mode: Lumo's night sky (also what the app shows) ---------- */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #24124D;
+    --paper-2: #1B0B3B;
+    --ink: #F3ECFF;
+    --ink-soft: #CDBFEA;
+    --link: #FFD76A;
+    --link-visited: #7FE3FF;
+    --card-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 10px 22px rgba(0, 0, 0, 0.4);
+    --rule: rgba(243, 236, 255, 0.1);
+  }
+
+  body {
+    background-color: var(--midnight);
+    background-image:
+      radial-gradient(circle at 15% 0, rgba(179, 54, 140, 0.35) 0, rgba(179, 54, 140, 0) 300px),
+      radial-gradient(circle at 90% 30%, rgba(76, 201, 240, 0.10) 0, rgba(76, 201, 240, 0) 280px),
+      linear-gradient(180deg, var(--royal) 0%, #1B0B3B 50%, var(--midnight) 100%);
+  }
+
+  .card {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+      var(--paper);
+  }
+
+  .card h2 { color: var(--gold-light); }
+  .card h3 { color: #FF9FD2; }
+  strong { color: #FFFFFF; }
+
+  .toc-title { color: var(--gold-light); }
+  .toc a, .toc a:visited { color: var(--ink); border-bottom-color: rgba(255, 224, 138, 0.5); }
+
+  .note { border-color: rgba(255, 224, 138, 0.3); }
+
+  .suits-row { opacity: 0.7; }
+  .powered-label { color: var(--gold-light); }
+
+  .games li { background: var(--paper); color: var(--gold-light); }
+  .legal-links a { color: var(--ink-soft); }
+}

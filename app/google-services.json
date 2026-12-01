@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "985338374605",
-    "project_id": "game-helix-jump",
-    "storage_bucket": "game-helix-jump.firebasestorage.app"
+    "project_number": "21844407282",
+    "project_id": "game-spiralsmashballdrop3d",
+    "storage_bucket": "game-spiralsmashballdrop3d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:985338374605:android:e712a357e63d7502e93c84",
+        "mobilesdk_app_id": "1:21844407282:android:0d68451e4102fe2640b16b",
         "android_client_info": {
           "package_name": "com.ngstudio.spiralsmash"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCrJG78N1d-ebscllsaIy2_iL9S4AbDjMI"
+          "current_key": "AIzaSyAWdMx6cHERs8xXoVkQxdY4O-1MLpPDUNs"
         }
       ],
       "services": {

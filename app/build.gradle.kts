@@ -6,19 +6,19 @@ plugins {
 }
 
 android {
-    namespace = "com.ngstudio.spindledrop"
+    namespace = "com.ngstudio.spiralsmash"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        // Play Store package name (permanent). The code namespace stays com.ngstudio.spindledrop
-        // (an internal detail Play never shows); applicationId is the id users and Firebase see.
+        // Play Store package name (permanent); matches the code namespace and the Firebase
+        // app in google-services.json. This is the id users, Play and Firebase see.
         applicationId = "com.ngstudio.spiralsmash"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

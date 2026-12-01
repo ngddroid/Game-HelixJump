@@ -52,10 +52,10 @@
 
         <!-- Daily 9 AM / 7 PM reminders -->
         <receiver
-            android:name="com.ngstudio.spindledrop.notifications.ReminderReceiver"
+            android:name="com.ngstudio.spiralsmash.notifications.ReminderReceiver"
             android:exported="false" />
         <receiver
-            android:name="com.ngstudio.spindledrop.notifications.ReminderBootReceiver"
+            android:name="com.ngstudio.spiralsmash.notifications.ReminderBootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -67,7 +67,7 @@
 
         <!-- Firebase Cloud Messaging -->
         <service
-            android:name="com.ngstudio.spindledrop.push.PushService"
+            android:name="com.ngstudio.spiralsmash.push.PushService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
