@@ -11,11 +11,11 @@ enum class Rarity(val label: String, val color: Long) {
 
 /** Shop sub-tabs for the Balls section. Order here is the tab order. */
 enum class BallCategory(val label: String) {
-    BASIC("Basic"),
-    RARE("Rare"),
-    FUNKY("Funky"),
-    EPIC("Epic"),
-    LEGENDARY("Legend"),
+    BASIC("Starter"),
+    RARE("Classic"),
+    FUNKY("Wild"),
+    EPIC("Elite"),
+    LEGENDARY("Mythic"),
 }
 
 /** Price: coins, or gems when [gems] > 0. Zero = free/starter. */
